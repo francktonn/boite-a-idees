@@ -5,7 +5,7 @@ Hébergé sur **Vercel**, données stockées dans **Neon** (Postgres, gratuit).
 
 ```
 public/index.html   → la page (front)
-api/state.js        → idée tirée + nombre d'idées (public, mis en cache 5 s)
+api/state.js        → nombre d'idées + date du dernier tirage (public, mis en cache 5 s)
 api/ideas.js        → lister / ajouter / retirer des idées
 api/draw.js         → tirage au sort (streamer uniquement)
 lib/                → connexion Neon (tables créées automatiquement) + utilitaires
@@ -35,8 +35,8 @@ passe → l'onglet « Streamer » apparaît (tirage + liste complète des idées
   max par personne, et il peut retirer les siennes. Un viewer ne voit que ses idées.
 - Le streamer (mot de passe) voit tout, retire n'importe quelle idée et tire au sort.
   L'idée tirée sort de la boîte.
-- L'écran des viewers se met à jour toutes les ~8 s : l'animation « TA-DAAA ! »
-  se déclenche chez eux quand le streamer tire une idée.
+- L'idée tirée (et l'animation « TA-DAAA ! ») n'est visible qu'en mode streamer.
+  Le serveur n'envoie pas son texte aux viewers.
 
 ## Test en local (optionnel)
 
