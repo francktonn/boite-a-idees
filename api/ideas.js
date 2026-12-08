@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
 
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-      const text = clean(body.text, 140);
+      const text = clean(body.text, 500);
       if (text.length < 3) return res.status(400).json({ error: "Écris un peu plus !" });
 
       const c = (await sql`SELECT count(*)::int AS total, (count(*) FILTER (WHERE uid = ${uid}))::int AS mine FROM ideas`)[0];
