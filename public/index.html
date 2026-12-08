@@ -149,6 +149,14 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
 .sc-flash.go{animation:scflash .7s ease-out}
 @keyframes scflash{0%{opacity:.95}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.sc-rays{animation:none}.sc-box.shake,.sc-box.shake2{animation:none}}
+
+/* ===== Overlay OBS (/?overlay#clé) : fond transparent, seul le tirage s'affiche ===== */
+html.overlay{color-scheme:normal;background:transparent}
+.overlay body{background:transparent;overflow:hidden}
+.overlay .bg,.overlay .tent,.overlay main,.overlay .mute,.overlay #show,.overlay .rvhint,.overlay .sc-rays,.overlay #scene .curtain{display:none}
+.overlay #scene{background:none}
+.overlay #reveal{background:none}
+#ovErr{position:fixed;left:16px;top:16px;z-index:80;background:#9d0a12;color:#fff8e7;padding:10px 14px;border-radius:10px}
 </style>
 </head>
 <body>
@@ -231,6 +239,13 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
       <button class="draw" id="draw">Tirer une idée !</button>
       <div class="msg" id="count" style="margin-top:10px"></div>
     </section>
+    <section class="card pink">
+      <h2>🎥 Overlay OBS</h2>
+      <p class="msg">Dans OBS : Sources → + → Navigateur, colle le lien, largeur 1920, hauteur 1080. Garde ce lien secret.</p>
+      <button id="ovCopy" type="button">Copier le lien</button>
+      <input id="ovLink" class="hide" readonly style="margin-top:12px">
+      <div class="msg" id="ovMsg" style="margin-top:10px"></div>
+    </section>
     <section class="card">
       <h2>📦 Idées stockées <span class="msg" id="n"></span></h2>
       <ul id="list"></ul>
@@ -249,7 +264,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
 
 <script>
 (function(){
-  var ready=false,fxEl=null,uid=null,owner=false,skey=null,total=0,ideas=[],state={drawn:[],current:null},busy=false;
+  var OVERLAY=/[?&]overlay\b/.test(location.search),ovKey=null,ready=false,fxEl=null,uid=null,owner=false,skey=null,total=0,ideas=[],state={drawn:[],current:null},busy=false;
   var $=function(i){return document.getElementById(i)};
   var LIMIT=3;
   var lastTs=null,seeded=false,rvTimer=null,chTimer=null,chTimer2=null,AC=null,muted=false;
@@ -355,6 +370,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
       $("logoutFoot").classList.toggle("hide",!owner);
       $("resultCard").classList.toggle("hide",!owner);
       // L'idée tirée n'est envoyée qu'au streamer
+      ovKey=owner?d.overlayKey:null;
       if(!owner){state.current=null;return}
       var c=d.current;
       if(c&&(lastTs===null||c.ts>lastTs)){
@@ -400,7 +416,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
 
   $("logout").onclick=function(){
     skey=null;try{localStorage.removeItem("skey")}catch(e){}
-    owner=false;seeded=false;lastTs=null;state.current=null;
+    owner=false;ovKey=null;$("ovLink").value="";$("ovLink").classList.add("hide");$("ovMsg").textContent="";seeded=false;lastTs=null;state.current=null;
     ideas=ideas.filter(function(i){return i.mine});
     closeReveal();
     document.querySelector('[data-tab="viewer"]').click();
@@ -547,7 +563,51 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
     tabBtns.forEach(function(o){o.classList.toggle("on",o===btn)});
   }});
 
-  init();
+  $("ovCopy").onclick=function(){
+    if(!ovKey)return;
+    var url=location.origin+"/?overlay#"+ovKey,m=$("ovMsg");
+    function manual(){var i=$("ovLink");i.value=url;i.classList.remove("hide");i.select();m.textContent="Copie ce lien à la main."}
+    if(!navigator.clipboard)return manual();
+    navigator.clipboard.writeText(url).then(function(){m.textContent="Lien copié ✔"},manual);
+  };
+
+  function startOverlay(){
+    document.documentElement.classList.add("overlay");
+    var key=location.hash.slice(1),playing=false,last=null,first=true;
+    var pool=[{text:"❓ ❓ ❓"},{text:"🎲 🎲 🎲"},{text:"🎟️ 🎟️ 🎟️"}];
+    function error(t){
+      var e=$("ovErr");
+      if(!e){e=document.createElement("div");e.id="ovErr";document.body.appendChild(e)}
+      e.textContent=t;e.classList.toggle("hide",!t);
+    }
+    function play(cur){
+      playing=true;ac();closeReveal();
+      playScene(pool,Promise.resolve({current:cur})).then(function(){
+        $("scene").classList.remove("on");playing=false;
+      });
+    }
+    function check(){
+      if(playing)return;
+      fetch("/api/overlay",{headers:{"x-overlay-key":key},cache:"no-store"}).then(function(r){
+        if(r.status===403)return error("Lien d’overlay invalide : recopie-le depuis le mode streamer.");
+        if(!r.ok)return;
+        return r.json().then(function(d){
+          error("");
+          var c=d.current;
+          // au chargement, on ne rejoue pas l'ancien tirage
+          if(c&&!playing&&(last===null||c.ts>last)){last=c.ts;if(!first)play(c)}
+          first=false;
+        });
+      }).catch(function(){});
+    }
+    // « Interagir » dans OBS puis clic = animation de test (aucune idée n'est consommée)
+    document.addEventListener("click",function(e){
+      if(!playing&&!e.target.closest("#reveal"))play({text:"Ceci est un test de l’overlay"});
+    });
+    check();setInterval(check,2000);
+  }
+
+  if(OVERLAY)startOverlay();else init();
 })();
 </script>
 </body>

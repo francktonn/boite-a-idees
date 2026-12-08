@@ -8,6 +8,7 @@ public/index.html   → la page (front)
 api/state.js        → nombre d'idées + date du dernier tirage (public, mis en cache 5 s)
 api/ideas.js        → lister / ajouter / retirer des idées
 api/draw.js         → tirage au sort (streamer uniquement)
+api/overlay.js      → idée tirée, pour l'overlay OBS (clé dédiée)
 lib/                → connexion Neon (tables créées automatiquement) + utilitaires
 ```
 
@@ -37,6 +38,16 @@ passe → l'onglet « Streamer » apparaît (tirage + liste complète des idées
   L'idée tirée sort de la boîte.
 - L'idée tirée (et l'animation « TA-DAAA ! ») n'est visible qu'en mode streamer.
   Le serveur n'envoie pas son texte aux viewers.
+
+## Overlay OBS
+
+1. En mode streamer, carte **🎥 Overlay OBS** → **Copier le lien**.
+2. Dans OBS : **Sources → + → Navigateur**, colle le lien, 1920 × 1080.
+   Coche « Contrôler l'audio via OBS » pour gérer le son dans le mixeur.
+3. Pour tester et placer la source : clic droit → **Interagir**, puis clique dans la fenêtre.
+
+L'overlay reste invisible jusqu'au prochain tirage. Garde le lien secret : il donne
+accès à l'idée tirée. Changer `STREAMER_PASSWORD` invalide l'ancien lien.
 
 ## Test en local (optionnel)
 

@@ -3,7 +3,7 @@
 // DELETE /api/ideas?id=... -> retirer une idée (la mienne, ou n'importe laquelle pour le streamer)
 const crypto = require("crypto");
 const { db } = require("../lib/db");
-const { LIMIT_PER_VIEWER, MAX_TOTAL, getUid, isStreamer, clean } = require("../lib/common");
+const { LIMIT_PER_VIEWER, MAX_TOTAL, getUid, isStreamer, overlayKey, clean } = require("../lib/common");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -26,6 +26,7 @@ module.exports = async (req, res) => {
         ideas: rows.map((r) => ({ id: r.id, text: r.body, ts: Number(r.ts), mine: r.uid === uid })),
         total: counts[0].n,
         owner: streamer,
+        overlayKey: streamer ? overlayKey() : null,
         current: cur[0] ? { text: cur[0].value.text, ts: cur[0].value.ts } : null,
       });
     }
