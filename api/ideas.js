@@ -1,4 +1,4 @@
-// GET    /api/ideas        -> mes idées (toutes les idées pour le streamer)
+// GET    /api/ideas        -> mes idées (toutes les idées + l'idée tirée pour le streamer)
 // POST   /api/ideas        -> ajouter une idée  { text }
 // DELETE /api/ideas?id=... -> retirer une idée (la mienne, ou n'importe laquelle pour le streamer)
 const crypto = require("crypto");
@@ -15,16 +15,18 @@ module.exports = async (req, res) => {
     const sql = await db();
 
     if (req.method === "GET") {
-      const [rows, counts] = await Promise.all([
+      const [rows, counts, cur] = await Promise.all([
         streamer
           ? sql`SELECT id, uid, body, ts FROM ideas ORDER BY ts DESC`
           : sql`SELECT id, uid, body, ts FROM ideas WHERE uid = ${uid} ORDER BY ts DESC`,
         sql`SELECT count(*)::int AS n FROM ideas`,
+        streamer ? sql`SELECT value FROM meta WHERE key = 'current'` : [],
       ]);
       return res.status(200).json({
         ideas: rows.map((r) => ({ id: r.id, text: r.body, ts: Number(r.ts), mine: r.uid === uid })),
         total: counts[0].n,
         owner: streamer,
+        current: cur[0] ? { text: cur[0].value.text, ts: cur[0].value.ts } : null,
       });
     }
 
