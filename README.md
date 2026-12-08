@@ -31,7 +31,7 @@ passe → l'onglet « Streamer » apparaît (tirage + liste complète des idées
 
 ## Fonctionnement
 
-- Chaque viewer reçoit un identifiant anonyme (stocké dans son navigateur) : 3 idées
+- Les idées sont totalement anonymes (aucun pseudo n’est demandé ni stocké). Chaque viewer reçoit un identifiant anonyme (stocké dans son navigateur) : 3 idées
   max par personne, et il peut retirer les siennes. Un viewer ne voit que ses idées.
 - Le streamer (mot de passe) voit tout, retire n'importe quelle idée et tire au sort.
   L'idée tirée sort de la boîte.
