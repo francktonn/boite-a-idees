@@ -200,7 +200,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
 
   <div id="status" class="msg" style="text-align:center">Connexion à la boîte…</div>
 
-  <section class="card yellow">
+  <section class="card yellow hide" id="resultCard">
     <h2>🎟️ Idée tirée</h2>
     <div id="result"><div class="nothing">Pas encore de tirage</div></div>
   </section>
@@ -251,7 +251,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
   var ready=false,fxEl=null,uid=null,owner=false,skey=null,total=0,ideas=[],state={drawn:[],current:null},busy=false;
   var $=function(i){return document.getElementById(i)};
   var LIMIT=3;
-  var lastTs=null,firstMeta=true,rvTimer=null,chTimer=null,chTimer2=null,AC=null,muted=false;
+  var lastTs=null,seeded=false,rvTimer=null,chTimer=null,chTimer2=null,AC=null,muted=false;
   try{muted=localStorage.getItem("mute")==="1"}catch(e){}
   function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}
     if(AC.state==="suspended")AC.resume().catch(function(){});return AC}
@@ -349,19 +349,22 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
       if(!owner&&skey){skey=null;try{localStorage.removeItem("skey")}catch(e){}}
       $("tabStreamer").classList.toggle("hide",!owner);
       $("foot").classList.toggle("hide",owner);
+      $("resultCard").classList.toggle("hide",!owner);
+      // L'idée tirée n'est envoyée qu'au streamer
+      if(!owner){state.current=null;return}
+      var c=d.current;
+      if(c&&(lastTs===null||c.ts>lastTs)){
+        if(seeded&&!busy)reveal(c.text);
+        lastTs=c.ts;state.current=c;
+      }
+      seeded=true;
     });
   }
 
   function poll(){
     if(document.hidden||!ready)return;
     fetch("/api/state").then(function(r){return r.json()}).then(function(d){
-      var ts=d.current&&d.current.ts;
-      if(ts&&(lastTs===null||ts>lastTs)){
-        if(!firstMeta&&!busy)reveal(d.current.text);
-        lastTs=ts;state.current=d.current;
-      }
-      firstMeta=false;
-      var changed=d.total!==total;
+      var changed=d.total!==total||(d.drawTs&&d.drawTs>(lastTs||0));
       if(owner&&changed&&!busy){loadIdeas().then(render).catch(function(){})}
       else{total=d.total;if(!busy)render()}
     }).catch(function(){});
