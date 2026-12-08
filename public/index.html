@@ -77,6 +77,7 @@ li .t{font-weight:600;word-break:break-word}
 li .b{color:var(--muted);font-size:.85rem}
 li.done .t{text-decoration:line-through;color:var(--muted)}
 .msg{color:var(--muted);font-size:.9rem;min-height:1.2em}
+.cardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .err{color:var(--pink)}
 label.chk{display:flex;gap:8px;align-items:center;color:var(--muted);margin:12px 0 0}
 label.chk input{width:auto;margin:0;accent-color:var(--pink)}
@@ -247,7 +248,10 @@ html.overlay{color-scheme:normal;background:transparent}
       <div class="msg" id="ovMsg" style="margin-top:10px"></div>
     </section>
     <section class="card">
-      <h2>📦 Idées stockées <span class="msg" id="n"></span></h2>
+      <div class="cardhead">
+        <h2>📦 Idées stockées <span class="msg" id="n"></span></h2>
+        <button class="ghost" id="refresh" type="button">🔄 Actualiser</button>
+      </div>
       <ul id="list"></ul>
       <p class="msg" id="empty">La boîte est vide pour l’instant.</p>
     </section>
@@ -413,6 +417,15 @@ html.overlay{color-scheme:normal;background:transparent}
     }).catch(function(e){skey=null;m.textContent="Erreur : "+e.message});
   };
   $("skIn").onkeydown=function(e){if(e.key==="Enter")$("skGo").click()};
+
+  $("refresh").onclick=function(){
+    var b=$("refresh");
+    if(b.disabled||busy)return;
+    b.disabled=true;b.textContent="⏳ Actualisation…";
+    loadIdeas().then(function(){setStatus("");render()})
+      .catch(function(e){setStatus("Impossible d’actualiser : "+e.message,true)})
+      .then(function(){b.disabled=false;b.textContent="🔄 Actualiser"});
+  };
 
   $("logout").onclick=function(){
     skey=null;try{localStorage.removeItem("skey")}catch(e){}
