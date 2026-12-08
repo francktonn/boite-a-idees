@@ -209,7 +209,6 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
   <div id="p-viewer">
     <section class="card pink" id="submitCard">
       <h2>✏️ Proposer une idée</h2>
-      <input id="by" maxlength="30" placeholder="Ton pseudo Twitch">
       <textarea id="txt" maxlength="140" placeholder="Ex : un stream découverte de jeux rétro…"></textarea>
       <div class="row"><span class="msg" id="submitMsg"></span><button id="send">Dans la boîte !</button></div>
     </section>
@@ -314,7 +313,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
       s.style.left=(Math.random()*100)+"%";s.style.background=cols[i%cols.length];
       s.style.animationDuration=(7+Math.random()*9)+"s";s.style.animationDelay=(-Math.random()*14)+"s";
       s.style.transform="rotate("+Math.floor(Math.random()*360)+"deg)";c.appendChild(s)}})();
-  try{var saved=localStorage.getItem("pseudo");if(saved)$("by").value=saved}catch(e){}
+  try{localStorage.removeItem("pseudo")}catch(e){}
 
   function setStatus(t,err){var s=$("status");s.textContent=t;s.className="msg"+(err?" err":"")}
   function newId(){
@@ -386,7 +385,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
   };
   $("skIn").onkeydown=function(e){if(e.key==="Enter")$("skGo").click()};
 
-  function ticket(text,by){
+  function ticket(text){
     var r=$("result");r.textContent="";
     var k=document.createElement("div");k.className="ticket";
     var t=document.createElement("div");t.className="t";t.textContent="“"+text+"”";k.appendChild(t);
@@ -395,7 +394,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
   }
 
   function render(){
-    if(state.current)ticket(state.current.text,state.current.by);
+    if(state.current)ticket(state.current.text);
     else{var r=$("result");r.textContent="";var s=document.createElement("div");s.className="nothing";s.textContent="Pas encore de tirage";r.appendChild(s)}
     function fill(list,arr,canAll){
       list.textContent="";
@@ -404,8 +403,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
         if(state.drawn.indexOf(it.key)>-1)li.className="done";
         var w=document.createElement("div");
         var t=document.createElement("div");t.className="t";t.textContent=it.text;
-        var b=document.createElement("div");b.className="b";b.textContent=it.by||"anonyme";
-        w.appendChild(t);w.appendChild(b);li.appendChild(w);
+        w.appendChild(t);li.appendChild(w);
         if(canAll||it.mine){
           var x=document.createElement("button");x.className="ghost";x.textContent="Retirer";
           x.onclick=function(){removeIdea(it)};li.appendChild(x);
@@ -431,17 +429,16 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
   }
 
   $("send").onclick=async function(){
-    var text=$("txt").value.trim(),by=$("by").value.trim()||"anonyme",m=$("submitMsg");
+    var text=$("txt").value.trim(),m=$("submitMsg");
     if(!ready)return;
     if(text.length<3){m.textContent="Écris un peu plus !";return}
     var mine=ideas.filter(function(i){return i.mine});
     if(!owner&&mine.length>=LIMIT){m.textContent="Tu as déjà "+LIMIT+" idées dans la boîte.";return}
     $("send").disabled=true;
     try{
-      await api("POST","/api/ideas",{text:text,by:by});
+      await api("POST","/api/ideas",{text:text});
       $("txt").value="";m.textContent="Idée glissée dans la boîte ✔";
       var d=$("dropper");d.classList.remove("go");void d.offsetWidth;d.classList.add("go");sfx("rustle");setTimeout(function(){sfx("boing")},560);
-      try{localStorage.setItem("pseudo",by)}catch(e){}
       await loadIdeas();render();
     }catch(e){m.textContent="Échec de l’envoi : "+e.message}
     $("send").disabled=false;
