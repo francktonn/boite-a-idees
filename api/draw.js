@@ -1,7 +1,9 @@
 // POST /api/draw -> tire une idée au hasard (streamer uniquement),
 // la retire de la boîte et la publie comme « idée tirée » (en une seule requête atomique).
+// Annonce ensuite le tirage dans le chat Twitch si configuré (sans révéler le texte).
 const { db } = require("../lib/db");
 const { isStreamer } = require("../lib/common");
+const { notifyDraw } = require("../lib/twitch");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -27,6 +29,9 @@ module.exports = async (req, res) => {
       )
       SELECT value FROM upd`;
     if (!rows.length) return res.status(400).json({ error: "La boîte est vide !" });
+
+    await notifyDraw(sql); // ne lève jamais d'erreur
+
     return res.status(200).json({ current: rows[0].value });
   } catch (e) {
     console.error(e);

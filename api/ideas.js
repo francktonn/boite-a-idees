@@ -1,9 +1,10 @@
 // GET    /api/ideas        -> mes idées (toutes les idées + l'idée tirée pour le streamer)
-// POST   /api/ideas        -> ajouter une idée  { text }
+// POST   /api/ideas        -> ajouter une idée  { text }  (+ message dans le chat Twitch si configuré)
 // DELETE /api/ideas?id=... -> retirer une idée (la mienne, ou n'importe laquelle pour le streamer)
 const crypto = require("crypto");
 const { db } = require("../lib/db");
 const { LIMIT_PER_VIEWER, MAX_TOTAL, getUid, isStreamer, overlayKey, clean } = require("../lib/common");
+const { notifyNewIdea } = require("../lib/twitch");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -43,6 +44,11 @@ module.exports = async (req, res) => {
       }
       await sql`INSERT INTO ideas (id, uid, body, ts)
                 VALUES (${crypto.randomUUID()}, ${uid}, ${text}, ${Date.now()})`;
+
+      // Message dans le chat Twitch (le « await » est nécessaire : la fonction Vercel
+      // peut être gelée dès que la réponse est envoyée). Ne lève jamais d'erreur.
+      await notifyNewIdea(sql);
+
       return res.status(201).json({ ok: true });
     }
 
