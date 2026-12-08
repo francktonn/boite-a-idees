@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
       sql`SELECT value FROM meta WHERE key = 'current'`,
     ]);
     res.setHeader("Cache-Control", "public, s-maxage=5, stale-while-revalidate=10");
-    res.status(200).json({ total: counts[0].n, current: cur[0] ? cur[0].value : null });
+    res.status(200).json({ total: counts[0].n, current: cur[0] ? { text: cur[0].value.text, ts: cur[0].value.ts } : null });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Base de données indisponible" });

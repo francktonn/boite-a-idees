@@ -1,5 +1,5 @@
 // GET    /api/ideas        -> mes idées (toutes les idées pour le streamer)
-// POST   /api/ideas        -> ajouter une idée  { text, by }
+// POST   /api/ideas        -> ajouter une idée  { text }
 // DELETE /api/ideas?id=... -> retirer une idée (la mienne, ou n'importe laquelle pour le streamer)
 const crypto = require("crypto");
 const { db } = require("../lib/db");
@@ -17,12 +17,12 @@ module.exports = async (req, res) => {
     if (req.method === "GET") {
       const [rows, counts] = await Promise.all([
         streamer
-          ? sql`SELECT id, uid, body, author, ts FROM ideas ORDER BY ts DESC`
-          : sql`SELECT id, uid, body, author, ts FROM ideas WHERE uid = ${uid} ORDER BY ts DESC`,
+          ? sql`SELECT id, uid, body, ts FROM ideas ORDER BY ts DESC`
+          : sql`SELECT id, uid, body, ts FROM ideas WHERE uid = ${uid} ORDER BY ts DESC`,
         sql`SELECT count(*)::int AS n FROM ideas`,
       ]);
       return res.status(200).json({
-        ideas: rows.map((r) => ({ id: r.id, text: r.body, by: r.author, ts: Number(r.ts), mine: r.uid === uid })),
+        ideas: rows.map((r) => ({ id: r.id, text: r.body, ts: Number(r.ts), mine: r.uid === uid })),
         total: counts[0].n,
         owner: streamer,
       });
@@ -31,7 +31,6 @@ module.exports = async (req, res) => {
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
       const text = clean(body.text, 140);
-      const by = clean(body.by, 30) || "anonyme";
       if (text.length < 3) return res.status(400).json({ error: "Écris un peu plus !" });
 
       const c = (await sql`SELECT count(*)::int AS total, (count(*) FILTER (WHERE uid = ${uid}))::int AS mine FROM ideas`)[0];
@@ -39,8 +38,8 @@ module.exports = async (req, res) => {
       if (!streamer && c.mine >= LIMIT_PER_VIEWER) {
         return res.status(429).json({ error: "Tu as déjà " + LIMIT_PER_VIEWER + " idées dans la boîte." });
       }
-      await sql`INSERT INTO ideas (id, uid, body, author, ts)
-                VALUES (${crypto.randomUUID()}, ${uid}, ${text}, ${by}, ${Date.now()})`;
+      await sql`INSERT INTO ideas (id, uid, body, ts)
+                VALUES (${crypto.randomUUID()}, ${uid}, ${text}, ${Date.now()})`;
       return res.status(201).json({ ok: true });
     }
 

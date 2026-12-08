@@ -17,10 +17,10 @@ module.exports = async (req, res) => {
       WITH picked AS (
         DELETE FROM ideas
         WHERE id = (SELECT id FROM ideas ORDER BY random() LIMIT 1 FOR UPDATE SKIP LOCKED)
-        RETURNING body, author
+        RETURNING body
       ), upd AS (
         INSERT INTO meta (key, value)
-        SELECT 'current', jsonb_build_object('text', body, 'by', author, 'ts', ${Date.now()}::bigint)
+        SELECT 'current', jsonb_build_object('text', body, 'ts', ${Date.now()}::bigint)
         FROM picked
         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
         RETURNING value
