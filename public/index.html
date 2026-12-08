@@ -108,7 +108,7 @@ label.chk input{width:auto;margin:0;accent-color:var(--pink)}
 @keyframes cheer{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}50%{transform:translateY(-24px) rotate(6deg) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.rvtitle,.char.cheer{animation:none}}
 .foot{text-align:center;margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.foot input{max-width:260px}
+.foot.hide{display:none}.foot input{max-width:260px}
 
 /* ===== Scène plein écran du tirage ===== */
 #scene{position:fixed;inset:0;z-index:55;opacity:0;pointer-events:none;transition:opacity .4s;overflow:hidden;
@@ -237,6 +237,7 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
       <p class="msg" id="empty">La boîte est vide pour l’instant.</p>
     </section>
   </div>
+  <div class="foot hide" id="logoutFoot"><button class="ghost" id="logout" type="button">🚪 Quitter le mode streamer</button></div>
   <footer class="foot" id="foot">
     <button class="ghost" id="skBtn" type="button">🔑 Accès streamer</button>
     <div id="skBox" class="hide">
@@ -342,13 +343,16 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
   }
 
   function loadIdeas(){
+    var key=skey;
     return api("GET","/api/ideas").then(function(d){
+      if(key!==skey)return; // réponse périmée (connexion/déconnexion entre-temps)
       ideas=(d.ideas||[]).map(function(it){it.key=it.id;return it});
       total=d.total||0;
       owner=!!d.owner;
       if(!owner&&skey){skey=null;try{localStorage.removeItem("skey")}catch(e){}}
       $("tabStreamer").classList.toggle("hide",!owner);
       $("foot").classList.toggle("hide",owner);
+      $("logoutFoot").classList.toggle("hide",!owner);
       $("resultCard").classList.toggle("hide",!owner);
       // L'idée tirée n'est envoyée qu'au streamer
       if(!owner){state.current=null;return}
@@ -393,6 +397,18 @@ background:repeating-conic-gradient(#ffd40040 0 7deg,transparent 7deg 18deg);
     }).catch(function(e){skey=null;m.textContent="Erreur : "+e.message});
   };
   $("skIn").onkeydown=function(e){if(e.key==="Enter")$("skGo").click()};
+
+  $("logout").onclick=function(){
+    skey=null;try{localStorage.removeItem("skey")}catch(e){}
+    owner=false;seeded=false;lastTs=null;state.current=null;
+    ideas=ideas.filter(function(i){return i.mine});
+    closeReveal();
+    document.querySelector('[data-tab="viewer"]').click();
+    ["tabStreamer","resultCard","logoutFoot"].forEach(function(i){$(i).classList.add("hide")});
+    $("foot").classList.remove("hide");$("skBox").classList.add("hide");$("skMsg").textContent="";
+    render();
+    loadIdeas().then(render).catch(function(){});
+  };
 
   function ticket(text){
     var r=$("result");r.textContent="";
