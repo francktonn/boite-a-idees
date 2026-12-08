@@ -1,8 +1,8 @@
 {
   "name": "boite-a-suggestions-du-stream",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Boîte à suggestions pour streamer (Vercel + Neon Postgres)",
+  "description": "Boîte à suggestions pour streamer (Vercel + Neon Postgres, notifications chat Twitch optionnelles)",
   "engines": { "node": ">=20" },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0"

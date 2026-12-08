@@ -9,7 +9,7 @@ api/state.js        → nombre d'idées + date du dernier tirage (public, mis en
 api/ideas.js        → lister / ajouter / retirer des idées
 api/draw.js         → tirage au sort (streamer uniquement)
 api/overlay.js      → idée tirée, pour l'overlay OBS (clé dédiée)
-lib/                → connexion Neon (tables créées automatiquement) + utilitaires
+lib/                → connexion Neon (tables créées automatiquement), notifications Twitch, utilitaires
 ```
 
 ## Déploiement
@@ -48,6 +48,44 @@ passe → l'onglet « Streamer » apparaît (tirage + liste complète des idées
 
 L'overlay reste invisible jusqu'au prochain tirage. Garde le lien secret : il donne
 accès à l'idée tirée. Changer `STREAMER_PASSWORD` invalide l'ancien lien.
+
+## Messages dans le chat Twitch (optionnel)
+
+À chaque nouvelle idée, un message est posté dans ton chat avec le nombre d'idées dans la boîte :
+
+> 📥 Nouvelle idée dans la boîte ! (12 idées au total)
+
+À chaque tirage : « 🎉 Une idée vient d'être tirée au sort ! Il en reste 11 idées dans la boîte. »
+Le texte des idées n'est **jamais** envoyé dans le chat. Tant que les variables ci-dessous ne sont pas
+définies, la fonction est simplement désactivée.
+
+**Mise en place :**
+
+1. Crée une application sur [dev.twitch.tv/console](https://dev.twitch.tv/console) :
+   note le **Client ID** et génère un **Client Secret**.
+2. Choisis le compte qui écrira dans le chat (le tien, ou un compte bot). Ce compte doit autoriser
+   l'application avec le scope `user:bot`. Le propriétaire de la chaîne doit autoriser `channel:bot`
+   (ou le compte bot doit être modérateur de ta chaîne). Vérifie les scopes à jour dans la doc Twitch
+   « Send Chat Message ».
+3. Note les pseudos de ta chaîne et du compte qui écrit (le même pseudo si les messages partent de ton compte).
+4. Dans Vercel, **Settings → Environment Variables** :
+
+| Variable | Rôle |
+|---|---|
+| `TWITCH_CLIENT_ID` | Client ID de l'application |
+| `TWITCH_CLIENT_SECRET` | Client Secret de l'application |
+| `TWITCH_BROADCASTER_LOGIN` | pseudo de ta chaîne (ex. `ma_chaine`) |
+| `TWITCH_SENDER_LOGIN` | pseudo du compte qui écrit (toi ou ton bot) |
+| `TWITCH_MIN_INTERVAL_S` | (optionnel) délai minimum entre deux messages « nouvelle idée », 30 s par défaut |
+| `TWITCH_NOTIFY_DRAW` | (optionnel) `0` pour ne pas annoncer les tirages |
+
+5. Les IDs numériques sont retrouvés automatiquement à partir des pseudos. Si tu préfères, tu peux
+   définir `TWITCH_BROADCASTER_ID` et `TWITCH_SENDER_ID` à la place : ils sont alors utilisés directement.
+6. **Redeploy**, puis ajoute une idée pour tester. En cas de problème, regarde les logs de la fonction
+   `/api/ideas` dans Vercel (« Notification Twitch : … »).
+
+L'anti-spam limite les messages « nouvelle idée » à un par intervalle (30 s par défaut), même si
+plusieurs viewers envoient une idée en même temps. Le compteur affiché reste toujours exact.
 
 ## Test en local (optionnel)
 
